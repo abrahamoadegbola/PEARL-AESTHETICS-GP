@@ -11,6 +11,8 @@ import DOCTORS from "../data/doctors";
 import DatePicker, { formatLongDate } from "../components/form/DatePicker";
 import TimeSlots, { formatTime } from "../components/form/TimeSlots";
 import Field from "../components/form/Field";
+import PhoneField from "../components/form/PhoneField";
+import { formatPhone, validatePhone } from "../lib/phone";
 
 // Used when the treatments table can't be loaded; normally step 1 lists
 // the clinic's real treatments (the same ones shown on the Treatments page).
@@ -138,6 +140,11 @@ export default function BookConsultation() {
     // `required` check can't cover them - check them here instead.
     if (!details.date || !details.time) {
       setDetailsError(!details.date ? "Please choose a date." : "Please choose a time.");
+      return;
+    }
+    const phoneError = validatePhone(details.phone);
+    if (phoneError) {
+      setDetailsError(phoneError);
       return;
     }
     setDetailsError("");
@@ -360,7 +367,7 @@ export default function BookConsultation() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <Field id="name" label="Full name" icon="person" required autoComplete="name" value={details.name} onChange={handleChange} className="md:col-span-2" />
               <Field id="email" label="Email" icon="mail" type="email" required autoComplete="email" value={details.email} onChange={handleChange} />
-              <Field id="phone" label="Phone / WhatsApp" icon="call" type="tel" required autoComplete="tel" value={details.phone} onChange={handleChange} />
+              <PhoneField value={details.phone} onChange={(phone) => setDetails((d) => ({ ...d, phone }))} />
               <Field
                 id="notes"
                 label="Anything we should know?"
@@ -433,7 +440,7 @@ export default function BookConsultation() {
             </div>
             <div className="flex justify-between">
               <dt className="text-on-surface-variant">Phone</dt>
-              <dd className="text-primary font-medium">{details.phone}</dd>
+              <dd className="text-primary font-medium">{formatPhone(details.phone)}</dd>
             </div>
           </dl>
           {bookingError && <p className="text-error text-sm">{bookingError}</p>}

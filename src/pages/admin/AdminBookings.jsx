@@ -1,7 +1,8 @@
 import { useState } from "react";
 import useDbCollection from "../../hooks/useDbCollection";
 import { getBookings, updateBooking, deleteBooking } from "../../lib/db";
-import { buildWhatsAppLink, bookingWhatsAppMessage } from "../../lib/whatsapp";
+import { patientWhatsAppLink, staffBookingMessage } from "../../lib/whatsapp";
+import { formatPhone } from "../../lib/phone";
 import SupabaseSetupNotice from "../../components/SupabaseSetupNotice";
 import StyledSelect from "../../components/admin/StyledSelect";
 
@@ -67,7 +68,7 @@ export default function AdminBookings() {
                   </td>
                   <td data-label="Contact" className="px-4 py-3 text-on-surface-variant">
                     <p>{b.email}</p>
-                    <p>{b.phone}</p>
+                    <p>{formatPhone(b.phone)}</p>
                   </td>
                   <td data-label="Status" className="px-4 py-3">
                     <StyledSelect
@@ -80,15 +81,17 @@ export default function AdminBookings() {
                   </td>
                   <td data-label="Actions" className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <a
-                        href={buildWhatsAppLink(bookingWhatsAppMessage(b))}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-primary hover:text-surface-tint"
-                        title="Message on WhatsApp"
-                      >
-                        <span className="material-symbols-outlined text-[20px]">chat</span>
-                      </a>
+                      {patientWhatsAppLink(b.phone, staffBookingMessage(b)) && (
+                        <a
+                          href={patientWhatsAppLink(b.phone, staffBookingMessage(b))}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-primary hover:text-surface-tint"
+                          title={`WhatsApp ${b.name || "the patient"}`}
+                        >
+                          <span className="material-symbols-outlined text-[20px]">chat</span>
+                        </a>
+                      )}
                       <button
                         onClick={() => {
                           if (window.confirm("Delete this booking?")) deleteBooking(b.id).catch((err) => alert(err.message));

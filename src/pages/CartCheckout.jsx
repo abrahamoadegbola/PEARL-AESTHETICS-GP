@@ -9,6 +9,8 @@ import { isStripeConfigured } from "../lib/stripe";
 import SupabaseSetupNotice from "../components/SupabaseSetupNotice";
 import Reveal from "../components/motion/Reveal";
 import Field from "../components/form/Field";
+import PhoneField from "../components/form/PhoneField";
+import { isValidPhone } from "../lib/phone";
 
 const TAX_RATE = 0.05; // 5% VAT
 const FREE_SHIPPING_THRESHOLD = 500;
@@ -26,7 +28,8 @@ export default function CartCheckout() {
   const shipping = items.length === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE;
   const tax = Math.round(subtotal * TAX_RATE);
   const total = subtotal + shipping + tax;
-  const isFormValid = form.firstName && form.email && form.phone && form.address;
+  const phoneValid = isValidPhone(form.phone);
+  const isFormValid = form.firstName && form.email && phoneValid && form.address;
 
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.id]: e.target.value }));
 
@@ -266,7 +269,7 @@ export default function CartCheckout() {
                 <Field id="firstName" label="First name" icon="person" required autoComplete="given-name" value={form.firstName} onChange={handleChange} />
                 <Field id="lastName" label="Last name" optional autoComplete="family-name" value={form.lastName} onChange={handleChange} />
                 <Field id="email" label="Email" icon="mail" type="email" required autoComplete="email" value={form.email} onChange={handleChange} />
-                <Field id="phone" label="Phone / WhatsApp" icon="call" type="tel" required autoComplete="tel" value={form.phone} onChange={handleChange} />
+                <PhoneField value={form.phone} onChange={(phone) => setForm((f) => ({ ...f, phone }))} />
                 <Field
                   id="address"
                   label="Delivery address (building, street, area, emirate)"
@@ -329,7 +332,9 @@ export default function CartCheckout() {
               )}
               {!isFormValid && (
                 <p className="text-xs text-on-surface-variant mb-4 text-center">
-                  Fill in your shipping details above to continue.
+                  {form.firstName && form.email && form.address && form.phone && !phoneValid
+                    ? "Please check your phone number above to continue."
+                    : "Fill in your shipping details above to continue."}
                 </p>
               )}
 

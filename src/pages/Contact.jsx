@@ -6,6 +6,8 @@ import BUSINESS from "../data/business";
 import PageHero from "../components/PageHero";
 import CTABand from "../components/CTABand";
 import Reveal from "../components/motion/Reveal";
+import PhoneField from "../components/form/PhoneField";
+import { formatPhone, validatePhone } from "../lib/phone";
 
 const initialForm = {
   firstName: "",
@@ -41,6 +43,7 @@ export default function Contact() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (validatePhone(form.phone)) return;
     setSending(true);
     setSendError("");
     try {
@@ -59,7 +62,7 @@ export default function Contact() {
     `Hi ${BUSINESS.shortName}, I'd like to enquire about a treatment:`,
     `• Name: ${form.firstName} ${form.lastName}`.trim(),
     form.email ? `• Email: ${form.email}` : null,
-    form.phone ? `• Phone: ${form.phone}` : null,
+    form.phone ? `• Phone: ${formatPhone(form.phone)}` : null,
     form.interest ? `• Interest: ${form.interest}` : null,
     form.message ? `• Message: ${form.message}` : null,
   ]
@@ -244,20 +247,13 @@ export default function Contact() {
                         onChange={handleChange}
                       />
                     </div>
-                    <div className="space-y-2">
-                      <label className={labelClass} htmlFor="phone">
-                        Phone Number
-                      </label>
-                      <input
-                        className={fieldClass}
-                        id="phone"
-                        placeholder="+971 50 000 0000"
-                        type="tel"
-                        required
-                        value={form.phone}
-                        onChange={handleChange}
-                      />
-                    </div>
+                    <PhoneField
+                      variant="underline"
+                      label="Phone Number"
+                      labelClassName={labelClass}
+                      value={form.phone}
+                      onChange={(phone) => setForm((f) => ({ ...f, phone }))}
+                    />
                   </div>
 
                   <div className="space-y-2">

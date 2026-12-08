@@ -1,7 +1,8 @@
 import { useState } from "react";
 import useDbCollection from "../../hooks/useDbCollection";
 import { getOrders, updateOrder, deleteOrder } from "../../lib/db";
-import { buildWhatsAppLink, orderWhatsAppMessage } from "../../lib/whatsapp";
+import { patientWhatsAppLink, staffOrderMessage } from "../../lib/whatsapp";
+import { formatPhone } from "../../lib/phone";
 import SupabaseSetupNotice from "../../components/SupabaseSetupNotice";
 import StyledSelect from "../../components/admin/StyledSelect";
 
@@ -70,7 +71,7 @@ export default function AdminOrders() {
                   </ul>
                   <div className="text-sm text-on-surface-variant space-y-1">
                     <p>Email: {o.customer?.email}</p>
-                    <p>Phone: {o.customer?.phone}</p>
+                    <p>Phone: {formatPhone(o.customer?.phone)}</p>
                     <p>Address: {o.customer?.address}</p>
                   </div>
 
@@ -93,15 +94,17 @@ export default function AdminOrders() {
                         selectClassName="pl-2 pr-7 py-1 rounded text-sm border border-outline-variant bg-surface cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/40"
                       />
                     </label>
-                    <a
-                      href={buildWhatsAppLink(orderWhatsAppMessage(o))}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-primary hover:text-surface-tint flex items-center gap-1 text-sm"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">chat</span>
-                      WhatsApp
-                    </a>
+                    {patientWhatsAppLink(o.customer?.phone, staffOrderMessage(o)) && (
+                      <a
+                        href={patientWhatsAppLink(o.customer?.phone, staffOrderMessage(o))}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-primary hover:text-surface-tint flex items-center gap-1 text-sm"
+                      >
+                        <span className="material-symbols-outlined text-[18px]">chat</span>
+                        WhatsApp customer
+                      </a>
+                    )}
                     <button
                       onClick={() => {
                         if (window.confirm("Delete this order?")) deleteOrder(o.id).catch((err) => alert(err.message));
