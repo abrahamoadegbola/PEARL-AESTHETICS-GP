@@ -80,6 +80,28 @@ async function emailLink(to: string, name: string | null, link: string, invitedB
   return true;
 }
 
+// Sends the link and reports why it didn't go, in words the super admin
+// can act on (shown next to the copy-the-link fallback on the Staff page).
+async function trySendLink(to: string, name: string | null, link: string, invitedBy: string, isNew: boolean) {
+  if (!isMailerConfigured()) {
+    return { emailed: false, emailProblem: "Gmail isn't connected yet: SMTP_USER and SMTP_PASS aren't set in Supabase -> Edge Functions -> Secrets." };
+  }
+  try {
+    await emailLink(to, name, link, invitedBy, isNew);
+    return { emailed: true, emailProblem: undefined };
+  } catch (err) {
+    const msg = (err as Error).message || String(err);
+    console.error("[manage-staff] email failed:", msg);
+    const badLogin = /535|username and password|BadCredentials|auth/i.test(msg);
+    return {
+      emailed: false,
+      emailProblem: badLogin
+        ? "Gmail rejected the login. SMTP_PASS must be a 16-character Google App Password (not the normal Gmail password), and SMTP_USER must be the same Gmail address it was created on."
+        : `Gmail error: ${msg}`,
+    };
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -169,13 +191,10 @@ Deno.serve(async (req: Request) => {
         .insert({ user_id: user.id, email, name, role: "staff", invited_by: caller.id });
       if (error) throw new Error(error.message);
 
-      const emailed = await emailLink(email, name, link, invitedBy, true).catch((err) => {
-        console.error("[manage-staff] invite email failed:", err.message);
-        return false;
-      });
       // If email isn't set up (or failed), hand the link back so the super
       // admin can send it another way, e.g. WhatsApp.
-      return json({ invited: true, emailed, link: emailed ? undefined : link });
+      const { emailed, emailProblem } = await trySendLink(email, name, link, invitedBy, true);
+      return json({ invited: true, emailed, emailProblem, link: emailed ? undefined : link });
     }
 
     if (body.action === "resend" || body.action === "remove") {
@@ -193,11 +212,8 @@ Deno.serve(async (req: Request) => {
       const { data } = await supabaseAdmin.auth.admin.getUserById(member.user_id);
       const isNew = !data?.user?.user_metadata?.password_set;
       const { link } = await setPasswordLink("recovery", member.email, redirectTo);
-      const emailed = await emailLink(member.email, member.name, link, invitedBy, isNew).catch((err) => {
-        console.error("[manage-staff] resend email failed:", err.message);
-        return false;
-      });
-      return json({ sent: true, emailed, link: emailed ? undefined : link });
+      const { emailed, emailProblem } = await trySendLink(member.email, member.name, link, invitedBy, isNew);
+      return json({ sent: true, emailed, emailProblem, link: emailed ? undefined : link });
     }
 
     return json({ error: "Unknown action." }, 400);

@@ -43,7 +43,10 @@ export default function AdminStaff() {
     setNotice(
       data.emailed
         ? { text: `Email sent to ${who}. The link expires after 24 hours.` }
-        : { text: `The email couldn't be sent, so copy this link and send it to ${who} yourself (it expires after 24 hours):`, link: data.link }
+        : {
+            text: `The email couldn't be sent${data.emailProblem ? ` (${data.emailProblem})` : ""}. Copy this link and send it to ${who} yourself (it expires after 24 hours):`,
+            link: data.link,
+          }
     );
   };
 
