@@ -114,9 +114,12 @@ Deno.serve(async (req: Request) => {
     }
 
     const jwt = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
-    const { data: auth } = await supabaseAdmin.auth.getUser(jwt);
+    const { data: auth, error: authError } = await supabaseAdmin.auth.getUser(jwt);
     const caller = auth?.user;
-    if (!caller) return json({ error: "Please sign in again." }, 401);
+    if (!caller) {
+      console.error("[manage-staff] caller check failed:", authError?.message ?? "no user");
+      return json({ error: "Please sign in again." }, 401);
+    }
 
     const { data: me } = await supabaseAdmin.from("staff").select("role, name, email").eq("user_id", caller.id).maybeSingle();
     if (me?.role !== "super_admin") return json({ error: "Only the super admin can manage staff." }, 403);

@@ -6,7 +6,24 @@ import { supabase } from "./supabaseClient";
 // verification, except stripe-webhook which Stripe calls directly and is
 // deployed with --no-verify-jwt instead - see supabase/functions/README).
 async function invoke(name, body, method = "POST") {
-  const { data, error } = await supabase.functions.invoke(name, method === "GET" ? { method } : { body });
+  const call = () => supabase.functions.invoke(name, method === "GET" ? { method } : { body });
+  let { data, error } = await call();
+
+  // 401 from a staff-only function: the saved login is stale (it expired,
+  // or a password reset signed this browser out). Refresh it and retry
+  // once; if it can't be refreshed, sign out so the admin panel sends the
+  // user back to the sign-in page instead of failing on every click.
+  if (error?.context?.status === 401) {
+    const { data: refreshed } = await supabase.auth.refreshSession();
+    if (refreshed?.session) {
+      ({ data, error } = await call());
+    }
+    if (error?.context?.status === 401) {
+      await supabase.auth.signOut({ scope: "local" });
+      throw new Error("Your login has expired. Please sign in again.");
+    }
+  }
+
   if (error) {
     // supabase-js's FunctionsHttpError puts the raw fetch Response on
     // .context, NOT the already-parsed JSON body - awaiting .json() here
